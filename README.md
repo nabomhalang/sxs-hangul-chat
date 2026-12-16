@@ -1,7 +1,7 @@
 # sxs-hangul-chat
 
 **소드 x 스태프**를 블루스택 같은 에뮬레이터로 할 때 채팅에서 한글이 `ㅎㅏㄴㄱㅡㄹ`처럼 풀려서 써지면 고치는 도구예요.
-게임 채팅칸에 키보드로 바로 한글을 칠 수 있게 PC 설정을 고쳐요.
+게임 채팅칸에 키보드로 바로 한글을 칠 수 있게 PC 설정을 고치고, 게임 안에서 엔터로 채팅을 보내게 해 줘요.
 
 ## 1. 고치기 — `fix-hangul.bat`
 
@@ -40,7 +40,23 @@ PowerShell 에서 `.\fix-hangul.ps1 -Check` — 아무것도 바꾸지 않고 �
 - 블루스택 안 「설정」 앱 → Select IME 에서 「Enable OnScreen Keyboard」가 켜져 있으면 꺼요.
 - 블루스택을 최신 버전으로 올려요. 블루스택은 게임마다 한국어 채팅 문제를 따로 고쳐 왔어요.
 
-## 2. 마지막 방법 — `chat-helper.bat`
+## 2. 게임 안에서 엔터로 보내기 — `enter-send.bat`
+
+게임 채팅칸에 쓰고 **엔터**를 누르면 게임의 「발송」 버튼을 대신 눌러 줘요.
+
+1. `enter-send.bat` 을 실행해요. 작은 창이 떠요(내려 둬도 돼요 · 닫으면 꺼져요).
+2. **처음 한 번만**: 게임에서 채팅창을 열고 입력칸에 아무 글자나 써 둔 뒤, `발송 버튼 지정` 을 누르고 3초 안에 게임의 **발송 버튼 위에 마우스를 올려** 둬요.
+3. 이제 게임 채팅에서 엔터를 누르면 보내져요.
+
+안전장치:
+- 발송 버튼을 지정할 때 그 자리의 작은 그림(13×13 픽셀)을 저장해 두고, 엔터를 누를 때마다 **같은 자리가 그 그림과 같을 때만** 눌러요. 채팅창이 닫혀 있거나 다른 화면이면 아무것도 안 눌러요.
+- 에뮬레이터 창이 맨 앞에 있을 때만 움직여요. 창 크기가 지정할 때와 달라지면 안 누르고 다시 지정하라고 알려 줘요.
+- 엔터를 꾹 눌러도 한 번만 눌러요. Alt+엔터(전체 화면)는 건드리지 않아요.
+- 엔터 키는 그대로 게임에도 전달돼요. 게임이 엔터에 글을 지워 버리면 `엔터를 게임에 보내지 않기` 를 켜요.
+
+발송 버튼 위치와 그 자리 그림은 같은 폴더의 `enter-send.json` 에만 저장해요.
+
+## 3. 마지막 방법 — `chat-helper.bat`
 
 위로도 안 고쳐질 때 쓰는 우회 도구예요.
 작은 윈도우 입력창에 한글로 쓰고 **엔터**를 치면, 게임 채팅칸에 붙여 넣고(Ctrl+V) 발송 버튼까지 눌러 줘요.
@@ -54,7 +70,8 @@ PowerShell 에서 `.\fix-hangul.ps1 -Check` — 아무것도 바꾸지 않고 �
 ## 안전
 
 - 게임 파일 · 메모리 · 네트워크는 건드리지 않아요.
-- 바꾸는 건 위 표의 두 가지뿐이고, 하나씩 물어본 뒤에만 바꿔요.
+- `fix-hangul` 이 바꾸는 건 위 표의 두 가지뿐이고, 하나씩 물어본 뒤에만 바꿔요.
+- `enter-send` 는 켜 둔 동안 엔터 키를 지켜보다가(누른 키를 저장하거나 보내지 않아요) 위 조건이 맞을 때 발송 버튼을 한 번 클릭해요.
 - 코드는 전부 이 저장소의 `.ps1` 파일에 그대로 있어요.
 
 ---
@@ -63,6 +80,7 @@ PowerShell 에서 `.\fix-hangul.ps1 -Check` — 아무것도 바꾸지 않고 �
 
 Fixes Korean typing in Sword x Staff chat on Android emulators (BlueStacks 5 etc.) when Hangul comes out as separated jamo.
 `fix-hangul.bat` switches the Microsoft Korean IME to its previous version (`NoTsf3Override5 = 1` under the Korean IME's `Tsf3Override` key — the same as Settings › Korean › Microsoft IME › Compatibility) and optionally resets BlueStacks per-game key mappings (moved to `backup/`). It asks before each change; `undo-fix-hangul.bat` reverts both. Restart the PC afterwards.
+`enter-send.bat` makes Enter in the game chat click the game's Send button (only when the emulator is in front and a saved 13×13 pixel patch at the button still matches, so nothing is clicked when chat is closed).
 `chat-helper.bat` is a fallback: type in a Windows text box, press Enter, and it pastes into the game chat and clicks Send.
 
 ## License

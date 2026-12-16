@@ -29,6 +29,12 @@ $OldImeValue  = 'NoTsf3Override5'                            # 한국어 입력�
 $ImeKey       = Join-Path $ImeKeyRoot $KoreanImeId
 $KeymapDir    = Join-Path $BlueStacksRoot 'Engine\UserData\InputMapper\UserFiles'
 $KeymapBackup = Join-Path $BackupRoot 'bluestacks-keymap'
+$KnownApps    = @{ 'com.zjcs.android.kr' = '소드 x 스태프' }
+
+function Get-AppLabel([string]$package) {
+    if ($KnownApps.ContainsKey($package)) { return "$package ($($KnownApps[$package]))" }
+    return $package
+}
 
 function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color }
 
@@ -128,7 +134,7 @@ if ($bsFound) {
     Say ('블루스택: 설치됨' + $(if (Test-BlueStacksRunning) { ' · 지금 켜져 있음' } else { '' }))
     if ($maps.Count -gt 0) {
         Say '  직접 바꾼 키 설정이 있는 앱:'
-        foreach ($f in $maps) { Say ("    {0}  (바꾼 날 {1:yyyy-MM-dd HH:mm})" -f $f.BaseName, $f.LastWriteTime) }
+        foreach ($f in $maps) { Say ("    {0}  (바꾼 날 {1:yyyy-MM-dd HH:mm})" -f (Get-AppLabel $f.BaseName), $f.LastWriteTime) }
     } else {
         Say '  직접 바꾼 키 설정 파일은 없어요.'
     }
@@ -200,7 +206,7 @@ if (-not $bsFound) {
     Say '      엔터 같은 키를 게임 조작에 걸어 둔 뒤로 채팅이 이상해졌다면 되돌려 보세요.'
     Say '      원래 파일은 backup 폴더로 옮겨 두니 undo-fix-hangul.bat 으로 되살릴 수 있어요.'
     for ($i = 0; $i -lt $maps.Count; $i++) {
-        Say ("      {0}. {1}  (바꾼 날 {2:yyyy-MM-dd HH:mm})" -f ($i + 1), $maps[$i].BaseName, $maps[$i].LastWriteTime)
+        Say ("      {0}. {1}  (바꾼 날 {2:yyyy-MM-dd HH:mm})" -f ($i + 1), (Get-AppLabel $maps[$i].BaseName), $maps[$i].LastWriteTime)
     }
     $pick = [string](Read-Host '      되돌릴 번호 (여러 개는 쉼표로 · 모두 A · 건너뛰려면 그냥 엔터)')
     $chosen = @()
@@ -217,7 +223,7 @@ if (-not $bsFound) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
         foreach ($f in $chosen) {
             Move-Item -LiteralPath $f.FullName -Destination (Join-Path $dir $f.Name)
-            Say "      $($f.BaseName): 기본 키 설정으로 되돌렸어요." Green
+            Say "      $(Get-AppLabel $f.BaseName): 기본 키 설정으로 되돌렸어요." Green
         }
     } elseif ($chosen.Count -eq 0) {
         Say '      건너뛰었어요.'
