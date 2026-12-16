@@ -1,10 +1,12 @@
 ﻿# fix-hangul.ps1 — 에뮬레이터(블루스택 등) 게임 채팅에서 한글이 「ㅎㅏㄴㄱㅡㄹ」처럼 풀려서 써질 때 고치기
 #
 # 하는 일 (하나씩 물어보고 해요)
-#   1. 지금 상태 보여 주기: 윈도우 한국어 입력기 목록, 「이전 버전 입력기」 스위치, 블루스택 키 설정 파일
-#   2. Microsoft 한국어 입력기를 「이전 버전」으로 바꾸기
-#      = 설정 > 시간 및 언어 > 언어 > 한국어 > Microsoft 입력기 > 호환성 > 「이전 버전의 Microsoft IME 사용」 켜기
-#      윈도우 msctf.dll 이 읽는 값: HKCU\Software\Microsoft\Input\TSF\Tsf3Override\{A028AE76-...}\NoTsf3Override5 = 1
+#   1. 지금 상태 보여 주기: 윈도우 한국어 입력기 목록, 「이전 버전 입력기」 스위치, 블루스택 버전 · 키 설정 파일
+#   2. 「이전 버전 입력기」가 켜져 있으면 끄기 (윈도우 기본값으로)
+#      = 설정 > 시간 및 언어 > 언어 > 한국어 > Microsoft 입력기 > 호환성 > 「이전 버전의 Microsoft IME 사용」 끄기
+#      윈도우 msctf.dll 이 읽는 값: HKCU\Software\Microsoft\Input\TSF\Tsf3Override\{A028AE76-...}\NoTsf3Override5
+#      켜면 블루스택 5.22 에서 한글이 「ㅇㅇㅇㅇ응」처럼 겹쳐 써지고 블루스택이 멈춰요(2026-12-16 확인).
+#      기본 입력기 + 블루스택 5.22.251 에서는 게임 채팅 한글이 제대로 써지는 걸 확인했어요.
 #   3. 블루스택에서 직접 바꾼 게임 키 설정을 기본값으로 되돌리기 (원래 파일은 backup 폴더로 옮겨 둠)
 #
 # 되돌리기: undo-fix-hangul.bat (또는 -Undo)
@@ -18,7 +20,8 @@ param(
     # 아래 셋은 시험용으로만 바꿔요.
     [string]$ImeKeyRoot = 'HKCU:\Software\Microsoft\Input\TSF\Tsf3Override',
     [string]$BlueStacksRoot = (Join-Path $env:ProgramData 'BlueStacks_nxt'),
-    [string]$BackupRoot = (Join-Path $PSScriptRoot 'backup')
+    [string]$BackupRoot = (Join-Path $PSScriptRoot 'backup'),
+    [string]$BlueStacksExe = (Join-Path $env:ProgramFiles 'BlueStacks_nxt\HD-Player.exe')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -29,6 +32,8 @@ $OldImeValue  = 'NoTsf3Override5'                            # 한국어 입력�
 $ImeKey       = Join-Path $ImeKeyRoot $KoreanImeId
 $KeymapDir    = Join-Path $BlueStacksRoot 'Engine\UserData\InputMapper\UserFiles'
 $KeymapBackup = Join-Path $BackupRoot 'bluestacks-keymap'
+$ImeRecord    = Join-Path $BackupRoot 'ime-old-version-was-on.txt'   # 끈 적이 있으면 되돌리기용 기록
+$WorkingBsVer = [version]'5.22.251'                                   # 한글 채팅이 되는 걸 본 판
 $KnownApps    = @{ 'com.zjcs.android.kr' = '소드 x 스태프' }
 
 function Get-AppLabel([string]$package) {
@@ -125,13 +130,30 @@ if ($others.Count -gt 0) {
 
 $oldOn = Test-OldImeOn
 Say ''
-Say ('「이전 버전 입력기」 스위치: ' + $(if ($oldOn) { '켜짐' } else { '꺼짐 (새 입력기 사용 중)' }))
+if ($oldOn) {
+    Say '「이전 버전 입력기」 스위치: 켜짐 ← 블루스택에서 한글이 겹쳐 써지거나 블루스택이 멈출 수 있어요' Yellow
+} else {
+    Say '「이전 버전 입력기」 스위치: 꺼짐 (윈도우 기본 · 정상)'
+}
 
 $bsFound = Test-Path -LiteralPath $BlueStacksRoot
 $maps = Get-Keymaps
 Say ''
 if ($bsFound) {
     Say ('블루스택: 설치됨' + $(if (Test-BlueStacksRunning) { ' · 지금 켜져 있음' } else { '' }))
+    $bsVer = $null
+    if (Test-Path -LiteralPath $BlueStacksExe) {
+        try { $bsVer = [version]((Get-Item -LiteralPath $BlueStacksExe).VersionInfo.ProductVersion -replace '[^0-9.].*$', '') } catch { }
+    }
+    if ($bsVer) {
+        if ($bsVer -lt $WorkingBsVer) {
+            Say "  버전 $bsVer ← 한글 채팅이 되는 걸 확인한 $WorkingBsVer 보다 낮아요. 블루스택을 최신으로 올려 보세요." Yellow
+        } else {
+            Say "  버전 $bsVer"
+        }
+    } else {
+        Say '  버전: 못 읽었어요'
+    }
     if ($maps.Count -gt 0) {
         Say '  직접 바꾼 키 설정이 있는 앱:'
         foreach ($f in $maps) { Say ("    {0}  (바꾼 날 {1:yyyy-MM-dd HH:mm})" -f (Get-AppLabel $f.BaseName), $f.LastWriteTime) }
@@ -147,11 +169,13 @@ if ($Check) { return }
 # ---------------- 되돌리기 ----------------
 if ($Undo) {
     Say ''
-    if ($oldOn) {
-        Remove-ItemProperty -LiteralPath $ImeKey -Name $OldImeValue
-        Say '한국어 입력기를 새 버전으로 되돌렸어요.' Green
+    if (Test-Path -LiteralPath $ImeRecord) {
+        if (-not (Test-Path -LiteralPath $ImeKey)) { New-Item -Path $ImeKey -Force | Out-Null }
+        New-ItemProperty -LiteralPath $ImeKey -Name $OldImeValue -PropertyType DWord -Value 1 -Force | Out-Null
+        Remove-Item -LiteralPath $ImeRecord
+        Say '「이전 버전 입력기」를 다시 켰어요. (고치기 전 상태)' Green
     } else {
-        Say '한국어 입력기는 이미 새 버전이에요.'
+        Say '입력기는 이 도구로 바꾼 적이 없어서 그대로 둬요.'
     }
 
     $sets = @()
@@ -185,15 +209,18 @@ if ($Undo) {
 # ---------------- 고치기 ----------------
 $imeChanged = $false
 Say ''
-Say '[1/2] 한국어 입력기를 「이전 버전」으로 바꾸기' White
-Say '      블루스택 · 게임 채팅에서 한글이 자모로 풀릴 때 가장 많이 통하는 방법이에요.'
-if ($oldOn) {
-    Say '      이미 켜져 있어요.'
-} elseif (Ask '      바꿀까요?') {
-    if (-not (Test-Path -LiteralPath $ImeKey)) { New-Item -Path $ImeKey -Force | Out-Null }
-    New-ItemProperty -LiteralPath $ImeKey -Name $OldImeValue -PropertyType DWord -Value 1 -Force | Out-Null
-    if (Test-OldImeOn) { Say '      바꿨어요.' Green; $imeChanged = $true }
-    else { Say '      바꾸지 못했어요. 설정 앱에서 직접 켜 주세요.' Red }
+Say '[1/2] 「이전 버전 입력기」가 켜져 있으면 끄기' White
+if (-not $oldOn) {
+    Say '      꺼져 있어요. 바꿀 것 없어요.'
+} else {
+    Say '      켜져 있으면 블루스택에서 한글이 겹쳐 써지고 블루스택이 멈출 수 있어요. 윈도우 기본값(끔)으로 돌려요.'
+    if (Ask '      끌까요?') {
+        New-Item -ItemType Directory -Path $BackupRoot -Force | Out-Null
+        Set-Content -LiteralPath $ImeRecord -Value ("{0:yyyy-MM-dd HH:mm} 에 껐어요. undo-fix-hangul.bat 은 이걸 보고 다시 켜요." -f (Get-Date)) -Encoding UTF8
+        Remove-ItemProperty -LiteralPath $ImeKey -Name $OldImeValue
+        if (-not (Test-OldImeOn)) { Say '      껐어요.' Green; $imeChanged = $true }
+        else { Say '      끄지 못했어요. 설정 앱에서 직접 꺼 주세요.' Red }
+    }
 }
 
 Say ''

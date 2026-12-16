@@ -5,8 +5,8 @@
 
 ## 1. 고치기 — `fix-hangul.bat`
 
-> ⚠️ **지금은 쓰지 마세요.** 1단계(한국어 입력기 「이전 버전」)를 켜면 블루스택 5.22에서 한글이 「ㅇㅇㅇㅇ응」처럼 겹쳐 써지고 블루스택이 멈추는 걸 확인했어요.
-> 이미 켰다면 `undo-fix-hangul.bat` 을 실행하고 PC를 다시 시작하세요. 고친 판을 준비하고 있어요.
+> **0.2.0 을 쓴 분께:** 0.2.0 의 1단계는 한국어 입력기를 「이전 버전」으로 바꿨는데, 이러면 블루스택 5.22에서 한글이 「ㅇㅇㅇㅇ응」처럼 겹쳐 써지고 블루스택이 멈춰요.
+> 이 판의 `fix-hangul.bat` 을 실행하면 그걸 꺼 줘요(그다음 PC 다시 시작).
 
 1. 이 페이지 위쪽 초록색 **Code → Download ZIP** 을 누르거나, [Releases](../../releases) 에서 zip 을 받아 아무 폴더에 풀어요.
 2. **`fix-hangul.bat`** 을 더블클릭해요. (「Windows의 PC 보호」 창이 뜨면 **추가 정보 → 실행**)
@@ -15,19 +15,23 @@
 
 관리자 권한은 필요 없어요. 바꾼 건 **`undo-fix-hangul.bat`** 으로 그대로 되돌릴 수 있어요.
 
-### 무엇을 바꾸나요
+### 무엇을 보고 · 바꾸나요
+
+정상으로 확인한 환경: **Windows 11 기본 한국어 입력기 + 블루스택 5.22.251** — 게임 채팅 한글이 제대로 써져요.
+스크립트는 이 환경과 다른 점을 찾아서 알려 주고, 아래 두 가지만 바꿔요.
 
 | 단계 | 바꾸는 것 | 왜 |
 |---|---|---|
-| 1 | Microsoft 한국어 입력기를 **「이전 버전」** 으로 바꿔요 | 윈도우 10·11 의 새 한국어 입력기는 블루스택이나 일부 게임에서 한글을 조합하지 못하고 자모를 하나씩 넘기는 경우가 있어요. 삼성전자서비스도 자모 분리 해결법으로 같은 방법을 안내해요. |
+| 1 | **「이전 버전 입력기」가 켜져 있으면 꺼요** (윈도우 기본값) | 켜져 있으면 블루스택 5.22에서 한글이 겹쳐 써지고 블루스택이 멈춰요. |
 | 2 | 블루스택에서 **직접 바꾼 게임 키 설정**을 기본값으로 되돌려요(고른 게임만) | 엔터 같은 키를 게임 조작에 걸어 두면 채팅 입력을 가로채요. 원래 파일은 `backup` 폴더로 옮겨 둬요. |
 
-1단계는 설정 앱의 이 스위치와 같아요:
-**설정 → 시간 및 언어 → 언어(및 지역) → 한국어 「…」 → 언어 옵션 → Microsoft 입력기 「…」 → 키보드 옵션 → 호환성 → 이전 버전의 Microsoft IME → 켬**
+알려만 주는 것:
+- 한컴 입력기처럼 Microsoft 것이 아닌 한글 입력기가 깔려 있는지
+- 블루스택 버전이 5.22.251 보다 낮은지 (낮으면 최신으로 올려 보세요)
 
-스크립트는 이 스위치가 저장되는 값 하나만 써요:
-`HKCU\Software\Microsoft\Input\TSF\Tsf3Override\{A028AE76-01B1-46C2-99C4-ACD9858AE02F}` 의 `NoTsf3Override5 = 1`
-(윈도우의 `msctf.dll` 이 한국어 입력기에 대해 읽는 값이에요. 되돌리기는 이 값을 지워요.)
+1단계는 설정 앱의 이 스위치와 같아요:
+**설정 → 시간 및 언어 → 언어(및 지역) → 한국어 「…」 → 언어 옵션 → Microsoft 입력기 「…」 → 키보드 옵션 → 호환성 → 이전 버전의 Microsoft IME**
+값으로는 `HKCU\Software\Microsoft\Input\TSF\Tsf3Override\{A028AE76-01B1-46C2-99C4-ACD9858AE02F}` 의 `NoTsf3Override5` 예요(윈도우 `msctf.dll` 이 한국어 입력기에 대해 읽는 값). 끌 때 기록을 `backup` 폴더에 남겨 두고, 되돌리기는 그 기록이 있을 때만 다시 켜요.
 
 블루스택 키 설정 파일은 `C:\ProgramData\BlueStacks_nxt\Engine\UserData\InputMapper\UserFiles\*.cfg` 에 있어요.
 되돌릴 땐 블루스택을 꺼 달라고 해요.
@@ -82,7 +86,7 @@ PowerShell 에서 `.\fix-hangul.ps1 -Check` — 아무것도 바꾸지 않고 �
 ### English (short)
 
 Fixes Korean typing in Sword x Staff chat on Android emulators (BlueStacks 5 etc.) when Hangul comes out as separated jamo.
-`fix-hangul.bat` switches the Microsoft Korean IME to its previous version (`NoTsf3Override5 = 1` under the Korean IME's `Tsf3Override` key — the same as Settings › Korean › Microsoft IME › Compatibility) and optionally resets BlueStacks per-game key mappings (moved to `backup/`). It asks before each change; `undo-fix-hangul.bat` reverts both. Restart the PC afterwards.
+`fix-hangul.bat` compares your PC with a known-good setup (Windows 11 default Korean IME + BlueStacks 5.22.251). It turns OFF the Microsoft Korean IME "previous version" switch if it is on (`NoTsf3Override5` under the Korean IME's `Tsf3Override` key — with it on, BlueStacks 5.22 repeats Hangul and freezes) and optionally resets BlueStacks per-game key mappings (moved to `backup/`). It asks before each change; `undo-fix-hangul.bat` reverts both. Restart the PC afterwards.
 `enter-send.bat` makes Enter in the game chat click the game's Send button (only when the emulator is in front and a saved 13×13 pixel patch at the button still matches, so nothing is clicked when chat is closed).
 `chat-helper.bat` is a fallback: type in a Windows text box, press Enter, and it pastes into the game chat and clicks Send.
 
